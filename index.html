@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub-like Contribution Calendar</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0d1117 0%, #161b22 100%);
+            color: #c9d1d9;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background-color: #161b22;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            overflow: hidden;
+            border: 1px solid #21262d;
+        }
+        
+        .header {
+            background-color: #0d1117;
+            padding: 20px;
+            border-bottom: 1px solid #21262d;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: #f0f6fc;
+        }
+        
+        .year-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .year-selector select {
+            background-color: #21262d;
+            color: #c9d1d9;
+            border: 1px solid #30363d;
+            padding: 8px 12px;
+            border-radius: 6px;
+            outline: none;
+            cursor: pointer;
+        }
+        
+        .calendar {
+            padding: 20px;
+        }
+        
+        .months-row {
+            display: flex;
+            margin-left: 30px;
+            margin-bottom: 10px;
+        }
+        
+        .month-label {
+            flex: 1;
+            font-size: 0.75rem;
+            color: #8b949e;
+            text-align: center;
+            min-width: 0;
+        }
+        
+        .contribution-grid {
+            display: flex;
+        }
+        
+        .days-column {
+            display: flex;
+            flex-direction: column;
+            margin-right: 5px;
+        }
+        
+        .day-label {
+            height: 15px;
+            font-size: 0.7rem;
+            color: #8b949e;
+            text-align: right;
+            padding-right: 5px;
+            margin-bottom: 3px;
+        }
+        
+        .weeks {
+            display: flex;
+            flex-direction: column;
+            flex-wrap: wrap;
+            height: 126px;
+            gap: 3px;
+        }
+        
+        .week {
+            display: flex;
+            gap: 3px;
+        }
+        
+        .day {
+            width: 15px;
+            height: 15px;
+            border-radius: 2px;
+            background-color: #161b22;
+            border: 1px solid #30363d;
+            cursor: pointer;
+            position: relative;
+        }
+        
+        .day:hover {
+            border-color: #8b949e;
+        }
+        
+        .day[data-level="0"] { background-color: #161b22; }
+        .day[data-level="1"] { background-color: #0e4429; }
+        .day[data-level="2"] { background-color: #006d32; }
+        .day[data-level="3"] { background-color: #26a641; }
+        .day[data-level="4"] { background-color: #39d353; }
+        
+        .tooltip {
+            position: absolute;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #000;
+            color: #f0f6fc;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            z-index: 100;
+            display: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+        }
+        
+        .day:hover .tooltip {
+            display: block;
+        }
+        
+        .footer {
+            padding: 20px;
+            border-top: 1px solid #21262d;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .legend {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .legend-text {
+            font-size: 0.8rem;
+            color: #8b949e;
+            margin-right: 10px;
+        }
+        
+        .legend-item {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .stat {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #f0f6fc;
+        }
+        
+        .stat-label {
+            font-size: 0.8rem;
+            color: #8b949e;
+        }
+        
+        .info {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 0.9rem;
+            color: #8b949e;
+            max-width: 900px;
+        }
+        
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 15px;
+                align-items: flex-start;
+            }
+            
+            .months-row {
+                margin-left: 25px;
+            }
+            
+            .month-label {
+                font-size: 0.6rem;
+            }
+            
+            .weeks {
+                height: 108px;
+            }
+            
+            .footer {
+                flex-direction: column;
+                gap: 20px;
+                align-items: flex-start;
+            }
+            
+            .stats {
+                width: 100%;
+                justify-content: space-around;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .header h1 {
+                font-size: 1.5rem;
+            }
+            
+            .months-row {
+                margin-left: 20px;
+            }
+            
+            .month-label {
+                font-size: 0.5rem;
+            }
+            
+            .day-label {
+                font-size: 0.6rem;
+            }
+            
+            .weeks {
+                height: 90px;
+            }
+            
+            .day {
+                width: 12px;
+                height: 12px;
+            }
+            
+            .tooltip {
+                font-size: 0.75rem;
+                padding: 6px 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-code"></i> Contribution Calendar</h1>
+            <div class="year-selector">
+                <span>Year:</span>
+                <select id="year-select">
+                    <option>2020</option>
+                    <option>2021</option>
+                    <option selected>2022</option>
+                    <option>2023</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="calendar">
+            <div class="months-row">
+                <div class="month-label">Jan</div>
+                <div class="month-label">Feb</div>
+                <div class="month-label">Mar</div>
+                <div class="month-label">Apr</div>
+                <div class="month-label">May</div>
+                <div class="month-label">Jun</div>
+                <div class="month-label">Jul</div>
+                <div class="month-label">Aug</div>
+                <div class="month-label">Sep</div>
+                <div class="month-label">Oct</div>
+                <div class="month-label">Nov</div>
+                <div class="month-label">Dec</div>
+            </div>
+            
+            <div class="contribution-grid">
+                <div class="days-column">
+                    <div class="day-label">Mon</div>
+                    <div class="day-label"></div>
+                    <div class="day-label">Wed</div>
+                    <div class="day-label"></div>
+                    <div class="day-label">Fri</div>
+                    <div class="day-label"></div>
+                    <div class="day-label">Sun</div>
+                </div>
+                
+                <div class="weeks" id="weeks-container">
+                    <!-- Weeks will be generated by JavaScript -->
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <div class="legend">
+                <span class="legend-text">Less</span>
+                <div class="legend-item" style="background-color: #161b22;"></div>
+                <div class="legend-item" style="background-color: #0e4429;"></div>
+                <div class="legend-item" style="background-color: #006d32;"></div>
+                <div class="legend-item" style="background-color: #26a641;"></div>
+                <div class="legend-item" style="background-color: #39d353;"></div>
+                <span class="legend-text">More</span>
+            </div>
+            
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-value" id="total-contributions">1,248</div>
+                    <div class="stat-label">Contributions</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="longest-streak">14</div>
+                    <div class="stat-label">Longest streak</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="current-streak">2</div>
+                    <div class="stat-label">Current streak</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="info">
+        <p>This is a GitHub-like contribution calendar. Hover over the squares to see contribution details.</p>
+        <p>Made with HTML, CSS, and JavaScript | Designed to be fully responsive</p>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const weeksContainer = document.getElementById('weeks-container');
+            const totalContributionsEl = document.getElementById('total-contributions');
+            const longestStreakEl = document.getElementById('longest-streak');
+            const currentStreakEl = document.getElementById('current-streak');
+            
+            // Generate contributions data for the current year
+            function generateContributions() {
+                const now = new Date();
+                const startDate = new Date(now.getFullYear(), 0, 1);
+                const endDate = new Date(now.getFullYear(), 11, 31);
+                
+                // Clear previous content
+                weeksContainer.innerHTML = '';
+                
+                // Create weeks
+                let currentDate = new Date(startDate);
+                let weekElement = null;
+                let weekCount = 0;
+                
+                // Adjust start date to the previous Monday if needed
+                const dayOfWeek = currentDate.getDay();
+                const diff = currentDate.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1);
+                currentDate.setDate(diff);
+                
+                // Generate days
+                while (currentDate <= endDate) {
+                    // Start new week on Mondays
+                    if (currentDate.getDay() === 1 || weekElement === null) {
+                        weekElement = document.createElement('div');
+                        weekElement.className = 'week';
+                        weeksContainer.appendChild(weekElement);
+                        weekCount++;
+                    }
+                    
+                    // Create day element
+                    const dayElement = document.createElement('div');
+                    dayElement.className = 'day';
+                    
+                    // Random contribution level (for demo purposes)
+                    const level = Math.floor(Math.random() * 5);
+                    dayElement.setAttribute('data-level', level);
+                    
+                    // Tooltip with date and contributions
+                    const tooltip = document.createElement('div');
+                    tooltip.className = 'tooltip';
+                    const contributions = level === 0 ? 'No' : level * 5 + '-' + (level * 5 + 4);
+                    const dateStr = currentDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                    tooltip.textContent = `${contributions} contributions on ${dateStr}`;
+                    dayElement.appendChild(tooltip);
+                    
+                    weekElement.appendChild(dayElement);
+                    
+                    // Move to next day
+                    currentDate.setDate(currentDate.getDate() + 1);
+                }
+                
+                // Update stats (randomized for demo)
+                totalContributionsEl.textContent = Math.floor(Math.random() * 2000 + 500).toLocaleString();
+                longestStreakEl.textContent = Math.floor(Math.random() * 30 + 5);
+                currentStreakEl.textContent = Math.floor(Math.random() * 10 + 1);
+            }
+            
+            // Initialize the calendar
+            generateContributions();
+            
+            // Handle year selection change
+            document.getElementById('year-select').addEventListener('change', generateContributions);
+        });
+    </script>
+</body>
+</html>
